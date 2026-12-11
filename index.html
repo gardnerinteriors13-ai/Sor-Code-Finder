@@ -7,6 +7,77 @@
   <title>SOR Code Finder & Tenant Report Builder</title>
   <link rel="stylesheet" href="style.css" />
   <link rel="manifest" href="manifest.webmanifest" />
+  <style>
+  @media screen {
+    body:has(#appShell:not([hidden])) { background: #f2f5f4; }
+    #appShell { --workspace-ink: #172b24; --workspace-green: #215745; --workspace-line: #d7e0dc; }
+    #appShell .hero {
+      flex-direction: row; align-items: center; padding: 13px clamp(16px, 4vw, 48px);
+      gap: 12px; background: #153b30; border-bottom: 0;
+    }
+    #appShell .hero h1 { font-size: clamp(1.13rem, 2.7vw, 1.55rem); line-height: 1.2; }
+    #appShell .workspace-tagline { margin: 2px 0 0; color: #e1eee8; font-size: .8rem; line-height: 1.3; }
+    #appShell .hero-actions { width: auto; flex-wrap: nowrap; align-items: center; gap: 8px; }
+    #appShell .hero-actions .btn { min-height: 44px; }
+    #appShell .draft-menu { position: relative; }
+    #appShell .draft-menu summary {
+      display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 10px;
+      border: 1px solid #9ab8ac; border-radius: 8px; list-style: none; cursor: pointer;
+    }
+    #appShell .draft-menu summary::-webkit-details-marker { display: none; }
+    #appShell .draft-menu summary span { font-size: 1.15rem; line-height: 1; }
+    #appShell .draft-menu .btn {
+      position: absolute; right: 0; top: calc(100% + 5px); z-index: 10;
+      background: #fff; color: #8a2d24; border: 1px solid var(--workspace-line);
+      box-shadow: 0 5px 14px rgba(21,59,48,.16);
+    }
+    #appShell .tabs {
+      padding: 0 clamp(12px, 4vw, 48px); gap: 0; flex-wrap: wrap;
+      overflow: visible; background: #fff; border-bottom: 1px solid var(--workspace-line);
+    }
+    #appShell .tab {
+      min-height: 44px; padding: 10px 15px; border: 0; border-radius: 0;
+      border-bottom: 3px solid transparent; color: #445950; background: transparent;
+      font-size: .9rem; font-weight: 650; line-height: 1.2;
+    }
+    #appShell .tab:hover { background: #f1f6f3; }
+    #appShell .tab.active { color: var(--workspace-green); border-color: var(--workspace-green); background: #edf5f0; }
+    #appShell :is(button, summary):focus-visible {
+      outline: 3px solid #947031; outline-offset: 2px;
+    }
+    #appShell .btn { border-radius: 8px; font-weight: 700; }
+    #appShell > main { max-width: 1500px; margin: 0 auto; }
+    #appShell .card {
+      min-width: 0; background: #fff; border: 1px solid var(--workspace-line);
+      border-radius: 12px; box-shadow: none; backdrop-filter: none;
+    }
+    #appShell .card :is(input, select, textarea):not([type=checkbox]):not([type=radio]) {
+      min-width: 0; border-color: #bccdc5; border-radius: 8px; font-size: max(1rem, 16px);
+    }
+    #appShell .card :is(input, select, textarea):focus { border-color: #215745; }
+    #awaab .aw-workspace > .card { align-self: start; }
+    #awaab .aw-group { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--workspace-line); }
+    #awaab .aw-group-title { margin: 0 0 12px; color: var(--workspace-ink); font-size: 1.06rem; }
+    #awaab .aw-group h4 { font-size: .94rem; margin: 19px 0 6px; }
+    #awaab .aw-group label { display: grid; gap: 6px; margin: 8px 0; font-size: .91rem; }
+    #awaab .aw-group fieldset label, #awaab .aw-group .aw-review-check {
+      display: flex; align-items: flex-start; gap: 8px;
+    }
+    #awaab .aw-review-check input { width: auto; }
+    #awaab #awItemsPanel summary { color: var(--workspace-green); font-weight: 650; cursor: pointer; }
+    #awaab #awReset { color: #8a2d24; border-color: #d9bcb6; padding: 8px 12px; }
+    #awaab .aw-workspace .actions .btn { min-height: 44px; }
+    @media (max-width: 640px) {
+      #appShell .hero { padding: 10px 12px; }
+      #appShell .hero-actions { gap: 4px; }
+      #appShell .hero-actions #saveDraft { padding-inline: 10px; font-size: .85rem; }
+      #appShell .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 0 8px; }
+      #appShell .tab { padding: 8px 3px; font-size: .8rem; white-space: normal; }
+      #appShell .card { padding: 14px; }
+      #awaab .aw-group .form-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    }
+  }
+  </style>
 </head>
 <body>
   <section id="authGate" class="auth-gate" aria-label="App access">
@@ -27,13 +98,15 @@
   <div id="appShell" class="app-shell" hidden>
   <header class="hero">
     <div>
-      <p class="eyebrow">Healthy Homes</p>
-      <h1>SOR Code Finder & Tenant Report Builder</h1>
-      <p class="subtitle">Find codes, click survey findings, and produce a tenant-friendly damp and mould report.</p>
+      <h1>Healthy Homes</h1>
+      <p class="workspace-tagline">Survey workspace</p>
     </div>
     <div class="hero-actions">
       <button id="saveDraft" class="btn secondary">Save draft</button>
-      <button id="clearDraft" class="btn ghost">Clear</button>
+      <details class="draft-menu">
+        <summary aria-label="Draft options"><span aria-hidden="true">⋯</span></summary>
+        <button id="clearDraft" type="button" class="btn ghost">Clear draft</button>
+      </details>
     </div>
   </header>
 
@@ -207,5 +280,46 @@
   <script src="data.js"></script>
   <script src="app.js"></script>
 <script src="./awaab-summary-v5.js"></script>
+<script>
+  // Group the Summary controls without changing the existing inputs or export logic.
+  (() => {
+    const summary = document.getElementById('awaab');
+    const tab = document.querySelector('.tabs [data-view="awaab"]');
+    if (!summary || !tab) return;
+    tab.textContent = 'Awaab Summary';
+
+    const grid = summary.querySelector('.grid.two');
+    const form = grid?.firstElementChild;
+    if (!form) return;
+    const get = id => document.getElementById(id);
+    const groups = [
+      ['Visit details', [get('awTenantName')?.closest('.form-grid'), get('awIssue')?.closest('.form-grid')]],
+      ['Findings', [form.querySelector('fieldset'), get('awFindings')?.closest('label'),
+        get('awSafety')?.closest('label'), get('awItemsPanel'), get('awWorkPanel'),
+        get('awNonePanel'), get('awRoutinePanel')]],
+      ['Jobs raised', [get('awJobsRaised')?.closest('label'), get('awJobsRaised')?.closest('label')?.nextElementSibling]],
+      ['Review & export', [get('awReviewed')?.closest('label'), get('awReset'), get('awReset')?.nextElementSibling]]
+    ];
+    if (!groups.every(([, nodes]) => nodes.every(node => node?.parentElement === form))) return;
+
+    grid.classList.add('aw-workspace');
+    form.querySelector('h2').textContent = 'Awaab’s Law written summary';
+    get('awReviewed').closest('label').classList.add('aw-review-check');
+    for (const [title, nodes] of groups) {
+      const section = document.createElement('section');
+      section.className = 'aw-group';
+      const heading = document.createElement('h3');
+      heading.className = 'aw-group-title';
+      heading.textContent = title;
+      nodes[0].before(section);
+      section.append(heading, ...nodes);
+    }
+    for (const heading of get('awWorkPanel').querySelectorAll('h3')) {
+      const subheading = document.createElement('h4');
+      subheading.textContent = heading.textContent;
+      heading.replaceWith(subheading);
+    }
+  })();
+</script>
 </body>
 </html>
