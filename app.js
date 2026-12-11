@@ -313,32 +313,39 @@ async function copyText(text, status = "Copied") {
   const value = String(text || "").trim();
   if (!value) {
     toast("Nothing to copy");
-    return;
+    return false;
   }
-
+  let copied = false;
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(value);
-    } else {
-      fallbackCopy(value);
+      copied = true;
     }
-    toast(status);
-  } catch (error) {
-    fallbackCopy(value);
-    toast(status);
+  } catch { /* Try the on-page copy fallback. */ }
+  if (!copied) {
+    try { copied = fallbackCopy(value); }
+    catch { /* Both clipboard methods were unavailable. */ }
   }
+  toast(copied ? status : "Couldn’t copy. Try selecting the text manually.");
+  return copied;
 }
 
 function fallbackCopy(text) {
+  const active = document.activeElement;
   const textarea = document.createElement("textarea");
   textarea.value = text;
   textarea.setAttribute("readonly", "");
   textarea.style.position = "fixed";
   textarea.style.left = "-9999px";
   document.body.appendChild(textarea);
-  textarea.select();
-  document.execCommand("copy");
-  document.body.removeChild(textarea);
+  try {
+    textarea.select();
+    textarea.setSelectionRange(0, textarea.value.length);
+    return document.execCommand("copy");
+  } finally {
+    textarea.remove();
+    active?.focus({ preventScroll: true });
+  }
 }
 
 function downloadFile(filename, content, type = "text/plain") {
@@ -411,11 +418,87 @@ function codeFullCopy(item) {
   ].join("\n");
 }
 
+const SOR_LEAGUE_KEY = "sorCodeCopyCounts.v1";
+const sorCodeKey = value => String(value || "").trim().toUpperCase();
+let sessionCopyCounts = new Map();
+let sorCopyStorageUnavailable = false;
+let leagueWasOpen = false;
+let codeLookupActive = false;
+
+function getSorCopyCounts() {
+  if (sorCopyStorageUnavailable) return new Map(sessionCopyCounts);
+  try {
+    const raw = JSON.parse(localStorage.getItem(SOR_LEAGUE_KEY) || "[]");
+    if (Array.isArray(raw)) return new Map(raw.filter(pair => Array.isArray(pair) &&
+      pair.length === 2 && typeof pair[0] === "string" &&
+      Number.isSafeInteger(pair[1]) && pair[1] > 0));
+  } catch { /* Browsers can block storage. */ }
+  return new Map(sessionCopyCounts);
+}
+
+function recordSorCopy(code) {
+  const key = sorCodeKey(code);
+  if (!key) return;
+  const counts = getSorCopyCounts();
+  counts.set(key, Math.min(Number.MAX_SAFE_INTEGER, (counts.get(key) || 0) + 1));
+  sessionCopyCounts = counts;
+  try { localStorage.setItem(SOR_LEAGUE_KEY, JSON.stringify([...counts])); }
+  catch { sorCopyStorageUnavailable = true; }
+}
+
+function rankSorCopies(counts) {
+  return [...counts].sort(([a, countA], [b, countB]) =>
+    (countB - countA) || a.localeCompare(b, "en-GB", { numeric: true }));
+}
+
+function renderSorLeague(focusCode = "") {
+  const wrap = $("sorLeagueRows");
+  if (!wrap) return;
+  const ranking = rankSorCopies(getSorCopyCounts()).slice(0, 10);
+  $("sorLeagueEmpty").hidden = ranking.length > 0;
+  $("sorLeagueTable").hidden = !ranking.length;
+  if (!ranking.length) {
+    wrap.innerHTML = "";
+    return;
+  }
+
+  const catalog = new Map();
+  for (const item of allCodeItems()) {
+    const key = sorCodeKey(item.code);
+    if (!catalog.has(key)) catalog.set(key, item);
+  }
+  let rank = 0;
+  wrap.innerHTML = ranking.map(([key, count], i) => {
+    if (i === 0 || ranking[i - 1][1] !== count) rank = i + 1;
+    const item = catalog.get(key);
+    const code = item?.code || key;
+    return `<tr><td class="sor-league-rank">${rank}</td>
+      <th scope="row"><button class="code-pill" type="button" data-sor-code="${escapeHTML(code)}" data-copy="${escapeHTML(code)}" data-status="Code copied" aria-label="Copy code ${escapeHTML(code)}">${escapeHTML(code)}</button><span class="sor-league-description">${escapeHTML(item?.description || item?.title || "")}</span></th>
+      <td class="sor-league-count">${count.toLocaleString("en-GB")}</td></tr>`;
+  }).join("");
+  wireCopyButtons(wrap);
+  if (focusCode) {
+    [...wrap.querySelectorAll("button[data-sor-code]")].find(button =>
+      sorCodeKey(button.dataset.sorCode) === sorCodeKey(focusCode))?.focus({ preventScroll: true });
+  }
+}
+
 function renderCodeResults() {
   const query = normalise($("codeSearch")?.value || "");
   const category = currentCodeCategory;
   const wrap = $("codeResults");
   if (!wrap) return;
+  const league = $("sorLeague");
+  const isLookup = !!query || category !== "All";
+  if (league && isLookup !== codeLookupActive) {
+    if (isLookup) {
+      leagueWasOpen = league.open;
+      league.open = false;
+    } else if (leagueWasOpen) {
+      league.open = true;
+    }
+    codeLookupActive = isLookup;
+  }
 
   const allCodes = allCodeItems();
   const filtered = allCodes.filter(item =>
@@ -447,7 +530,7 @@ function renderCodeResults() {
     ? `<div class="empty">Showing first ${limit} of ${filtered.length.toLocaleString()} results. Narrow the search unless you enjoy scrolling like it's a punishment.</div>`
     : "";
 
-  wrap.innerHTML = moreNote + visible.map(item => `<article class="code-card">
+  wrap.innerHTML = moreNote + visible.map(item => `<article class="code-card" data-sor-code="${escapeHTML(item.code || "")}">
     <header>
       <div>
         <h3>${escapeHTML(item.title)}</h3>
@@ -478,10 +561,16 @@ function wireCopyButtons(scope = document) {
   scope.querySelectorAll("[data-copy]").forEach(button => {
     if (button.dataset.copyWired === "true") return;
     button.dataset.copyWired = "true";
-    button.addEventListener("click", event => {
+    button.addEventListener("click", async event => {
       event.preventDefault();
       event.stopPropagation();
-      copyText(button.dataset.copy || "", button.dataset.status || "Copied");
+      const code = button.closest("[data-sor-code]")?.dataset.sorCode;
+      const copied = await copyText(button.dataset.copy || "", button.dataset.status || "Copied");
+      if (copied && code) {
+        const restoreFocus = button.matches("#sorLeagueRows button") && document.activeElement === button;
+        recordSorCopy(code);
+        renderSorLeague(restoreFocus ? code : "");
+      }
     });
   });
 }
@@ -944,6 +1033,10 @@ function initApp() {
   loadDraft();
   populateFilters();
   renderOptions();
+  renderSorLeague();
+  window.addEventListener("storage", event => {
+    if (event.key === SOR_LEAGUE_KEY || event.key === null) renderSorLeague();
+  });
   renderVisualBuilder();
 }
 

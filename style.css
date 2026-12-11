@@ -524,3 +524,23 @@ td:first-child { font-weight: 900; color: var(--brand-2); }
   #visualDiagram .inspection-locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #visualDiagram .inspection-pin span { width: 25px; height: 25px; font-size: .77rem; }
 }
+
+/* On-device SOR copy leaderboard. */
+#codes .sor-league { margin: 12px 0; border: 1px solid var(--border); border-radius: 9px; background: #f7faf8; overflow: hidden; }
+#codes .sor-league summary { padding: 11px 13px; min-height: 44px; cursor: pointer; color: #153b30; }
+#codes .sor-league summary span { margin-left: 8px; color: #53655d; font-size: .8rem; }
+#codes .sor-league-note, #codes .sor-league-empty { padding: 0 13px; margin: 0 0 12px; font-size: .84rem; }
+#codes #sorLeagueTable { width: 100%; min-width: 0; table-layout: fixed; }
+#codes #sorLeagueTable[hidden], #codes #sorLeagueEmpty[hidden] { display: none; }
+#codes #sorLeagueTable :is(td,th) { padding: 5px 9px; vertical-align: middle; }
+#codes #sorLeagueTable tr > :first-child { width: 3.1rem; text-align: center; }
+#codes #sorLeagueTable tr > :last-child { width: 4rem; text-align: right; }
+#codes #sorLeagueTable tbody th { background: #fff; font-weight: 400; color: #172b24; overflow-wrap: anywhere; }
+#codes #sorLeagueTable tr:last-child :is(td,th) { border-bottom: 0; }
+#codes #sorLeagueTable thead th { border-bottom: 1px solid var(--border) !important; }
+#codes #sorLeagueTable .code-pill { width: auto; min-height: 44px; margin: 0 6px 0 0; }
+#codes .sor-league-description { font-size: .8rem; }
+#codes .sor-league-count { font-variant-numeric: tabular-nums; font-weight: 700; }
+@media (max-width: 480px) {
+  #codes .sor-league-description { display: block; margin-top: 3px; }
+}

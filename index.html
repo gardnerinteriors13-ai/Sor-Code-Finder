@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#10251f" />
   <title>SOR Code Finder & Tenant Report Builder</title>
-  <link rel="stylesheet" href="style.css?v=render-1" />
+  <link rel="stylesheet" href="style.css?v=league-1" />
   <link rel="manifest" href="manifest.webmanifest" />
   <style>
   @media screen {
@@ -241,6 +241,15 @@
           <input id="codeSearch" type="search" placeholder="Try brick seal, door cill, remove WC..." />
           <select id="codeCategoryFilter"></select>
         </div>
+        <details id="sorLeague" class="sor-league" open>
+          <summary><strong>Most copied codes</strong><span>Top 10</span></summary>
+          <p class="hint sor-league-note">Ranked by successful copy clicks in SOR Finder. Counts start now and stay in this browser.</p>
+          <p id="sorLeagueEmpty" class="sor-league-empty">No copies yet. Copy a code from the search results to start the table.</p>
+          <table id="sorLeagueTable" aria-label="Most copied SOR codes" hidden>
+            <thead><tr><th scope="col">Rank</th><th scope="col">Code and description</th><th scope="col">Copies</th></tr></thead>
+            <tbody id="sorLeagueRows"></tbody>
+          </table>
+        </details>
         <div id="codeResults" class="code-results"></div>
       </section>
     </section>
@@ -278,7 +287,7 @@
 
   <!-- scripts: full app -->
   <script src="data.js"></script>
-  <script src="app.js?v=render-1"></script>
+  <script src="app.js?v=league-1"></script>
 <script src="./awaab-summary-v5.js"></script>
 <script>
   // Group the Summary controls without changing the existing inputs or export logic.
