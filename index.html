@@ -76,6 +76,19 @@
       #appShell .card { padding: 14px; }
       #awaab .aw-group .form-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
     }
+    #codes .code-search-toolbar {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-areas: "search category reset";
+    }
+    #codeSearch { grid-area: search; }
+    #codeCategoryFilter { grid-area: category; min-width: 0; max-width: 100%; }
+    #resetCodeSearch { grid-area: reset; min-height: 44px; }
+    @media (max-width: 640px) {
+      #codes .code-search-toolbar {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "search search" "category reset";
+      }
+    }
   }
   </style>
 </head>
@@ -237,9 +250,10 @@
           <div><h2>SOR Code Finder</h2><p class="hint">Search the full SOR code book.</p></div>
           <span id="codeCount" class="pill"></span>
         </div>
-        <div class="toolbar">
-          <input id="codeSearch" type="search" placeholder="Try brick seal, door cill, remove WC..." />
-          <select id="codeCategoryFilter"></select>
+        <div class="toolbar code-search-toolbar">
+          <input id="codeSearch" type="search" aria-label="Search SOR codes" placeholder="Try brick seal, door cill, remove WC..." />
+          <select id="codeCategoryFilter" aria-label="SOR code category"></select>
+          <button id="resetCodeSearch" class="btn secondary" type="button">Reset search</button>
         </div>
         <details id="sorLeague" class="sor-league" open>
           <summary><strong>Most copied codes</strong><span>Top 10</span></summary>
@@ -329,6 +343,16 @@
       heading.replaceWith(subheading);
     }
   })();
+</script>
+<script>
+  // Use the existing category listener to redraw results and reopen the league table.
+  document.getElementById('resetCodeSearch').addEventListener('click', () => {
+    const search = document.getElementById('codeSearch');
+    const category = document.getElementById('codeCategoryFilter');
+    search.value = '';
+    category.value = 'All';
+    category.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 </script>
 </body>
 </html>
