@@ -654,6 +654,126 @@ function roomSvg(type) {
   </svg>`;
 }
 
+const surveyRoomScenes = {
+  "bedroom": {
+    "image": "render-bedroom.webp",
+    "points": {
+      "mould-patch": [
+        27,
+        27
+      ],
+      "window-reveal": [
+        45,
+        35
+      ],
+      "vent": [
+        86,
+        17
+      ],
+      "damp-staining": [
+        81,
+        63
+      ],
+      "behind-furniture-zone": [
+        14,
+        53
+      ]
+    }
+  },
+  "living": {
+    "image": "render-living.webp",
+    "points": {
+      "external-wall-mould": [
+        16,
+        41
+      ],
+      "chimney-staining": [
+        51,
+        44
+      ],
+      "window-reveal": [
+        83,
+        35
+      ],
+      "lower-wall": [
+        32,
+        74
+      ]
+    }
+  },
+  "bathroom": {
+    "image": "render-bathroom.webp",
+    "points": {
+      "ceiling-mould": [
+        46,
+        7
+      ],
+      "extractor": [
+        66,
+        20
+      ],
+      "bath-sealant": [
+        73,
+        67
+      ],
+      "wc-boxing": [
+        22,
+        76
+      ],
+      "damp-stained-wall": [
+        54,
+        50
+      ]
+    }
+  },
+  "kitchen": {
+    "image": "render-kitchen.webp",
+    "points": {
+      "sink-leak": [
+        40,
+        60
+      ],
+      "extractor-vent": [
+        71,
+        15
+      ],
+      "window-reveal": [
+        20,
+        28
+      ],
+      "wall-staining": [
+        60,
+        44
+      ]
+    }
+  },
+  "external": {
+    "image": "render-external.webp",
+    "points": {
+      "concrete-path": [
+        42,
+        93
+      ],
+      "render-plinth": [
+        66,
+        88
+      ],
+      "cracked-wall": [
+        34,
+        51
+      ],
+      "rainwater-goods": [
+        88,
+        30
+      ],
+      "airbrick": [
+        27,
+        87
+      ]
+    }
+  }
+};
+
 function renderVisualDiagram() {
   const room = getVisualRoom();
   const title = $("visualRoomTitle");
@@ -662,17 +782,49 @@ function renderVisualDiagram() {
   if (!room || !wrap) return;
   if (title) title.textContent = room.title;
   if (hint) hint.textContent = room.hint || "";
-  wrap.innerHTML = `${roomSvg(room.type)}${(room.hotspots || []).map(hotspot => `
-    <button class="visual-hotspot ${hotspot.id === currentVisualHotspot ? "active" : ""} kind-${escapeHTML(hotspot.kind || "issue")}" type="button" style="left:${Number(hotspot.x) || 50}%; top:${Number(hotspot.y) || 50}%;" data-hotspot="${escapeHTML(hotspot.id)}">
-      <span class="hotspot-dot"></span><span class="hotspot-label">${escapeHTML(hotspot.label)}</span>
-    </button>`).join("")}`;
+
+  const scene = surveyRoomScenes[room.type];
+  const hotspots = room.hotspots || [];
+  wrap.classList.add("rendered-inspection");
+  const controls = hotspots.map((hotspot, i) => {
+    const point = scene?.points[hotspot.id] || [Number(hotspot.x) || 50, Number(hotspot.y) || 50];
+    const active = hotspot.id === currentVisualHotspot;
+    return `<button class="inspection-pin" type="button" style="left:${point[0]}%;top:${point[1]}%;" data-hotspot="${escapeHTML(hotspot.id)}" aria-label="${escapeHTML(hotspot.label)}" aria-pressed="${active}"><span aria-hidden="true">${i + 1}</span></button>`;
+  }).join("");
+  const legend = hotspots.map((hotspot, i) => `<button class="inspection-location" type="button" data-hotspot="${escapeHTML(hotspot.id)}" aria-pressed="${hotspot.id === currentVisualHotspot}"><span class="inspection-number" aria-hidden="true">${i + 1}</span><span>${escapeHTML(hotspot.label)}</span></button>`).join("");
+
+  wrap.innerHTML = `<div class="inspection-image">${scene ? `<img src="${scene.image}" alt="" width="1200" height="800" decoding="async">` : roomSvg(room.type)}${controls}</div>
+    <div class="inspection-key"><p class="inspection-caption"><strong>Inspection points</strong><span>Illustrative render, not a site photo</span></p><div class="inspection-locations" role="group" aria-label="Inspection locations">${legend}</div></div>`;
+  const img = wrap.querySelector(".inspection-image img");
+  const restoreDiagram = () => {
+    if (!img?.isConnected) return;
+    const backdrop = document.createElement("template");
+    backdrop.innerHTML = roomSvg(room.type);
+    img.replaceWith(backdrop.content);
+    wrap.querySelectorAll(".inspection-pin").forEach((button, i) => {
+      button.style.left = `${Number(hotspots[i].x) || 50}%`;
+      button.style.top = `${Number(hotspots[i].y) || 50}%`;
+    });
+    const caption = wrap.querySelector(".inspection-caption span");
+    if (caption) caption.textContent = "Illustrative diagram, not a site photo";
+  };
+  img?.addEventListener("error", restoreDiagram, { once: true });
+  if (img?.complete && !img.naturalWidth) restoreDiagram();
+
   wrap.querySelectorAll("button[data-hotspot]").forEach(button => {
     button.addEventListener("click", () => {
+      const keepFocus = document.activeElement === button;
+      const isPin = button.classList.contains("inspection-pin");
       currentVisualHotspot = button.dataset.hotspot;
       currentVisualSymptom = null;
       renderVisualDiagram();
       renderVisualIssuePanel();
       renderVisualBundlePanel();
+      if (keepFocus) {
+        const selector = isPin ? ".inspection-pin" : ".inspection-location";
+        Array.from(wrap.querySelectorAll(selector)).find(el => el.dataset.hotspot === currentVisualHotspot)
+          ?.focus({ preventScroll: true });
+      }
     });
   });
 }

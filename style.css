@@ -471,3 +471,56 @@ td:first-child { font-weight: 900; color: var(--brand-2); }
   .defect-airflow { width: 64px; height: 64px; }
   .defect-airflow::after { font-size: .62rem; }
 }
+
+/* Architectural Visual Builder scenes and accessible location key. */
+#appShell .visual-stage-card { min-height: 0; }
+#visualDiagram.rendered-inspection {
+  min-height: 0; background: #f7f9f8; border-color: #d7e0dc;
+  border-radius: 9px; overflow: hidden;
+}
+#visualDiagram .inspection-image {
+  position: relative; aspect-ratio: 3 / 2; isolation: isolate;
+  background: #e1e7e3; overflow: hidden;
+}
+#visualDiagram .inspection-image :is(img, .room-svg) {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain;
+}
+#visualDiagram .inspection-pin {
+  position: absolute; z-index: 1; transform: translate(-50%, -50%);
+  width: 44px; height: 44px; padding: 0; background: transparent; border: 0;
+  border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+}
+#visualDiagram :is(.inspection-pin span, .inspection-number) {
+  display: grid; place-items: center; border-radius: 50%;
+  font-weight: 750; font-size: .85rem; line-height: 1;
+}
+#visualDiagram .inspection-pin span {
+  width: 29px; height: 29px; color: #fff; background: #153b30; border: 2px solid #fff;
+  box-shadow: 0 2px 7px #071b1690;
+}
+#visualDiagram .inspection-pin:hover span, #visualDiagram .inspection-pin[aria-pressed="true"] span {
+  background: #ffdd96; color: #302410; border-color: #372814;
+}
+#visualDiagram .inspection-pin:focus-visible { outline-offset: -1px; outline-color: #fff; }
+#visualDiagram .inspection-key { padding: 12px; border-top: 1px solid #d7e0dc; }
+#visualDiagram .inspection-caption {
+  display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+  gap: 3px 14px; margin: 0 0 9px; color: #18352a; font-size: .91rem;
+}
+#visualDiagram .inspection-caption span { color: #53655d; font-size: .76rem; }
+#visualDiagram .inspection-locations { display: flex; flex-wrap: wrap; gap: 6px; }
+#visualDiagram .inspection-location {
+  display: flex; align-items: center; gap: 6px; background: #fff; border: 1px solid #bccdc5;
+  color: #18352a; border-radius: 7px; padding: 5px 8px; min-height: 44px;
+  font-size: .82rem; line-height: 1.15; text-align: left; font-weight: 620; cursor: pointer;
+}
+#visualDiagram .inspection-number { min-width: 20px; min-height: 20px; background: #e7efe9; font-size: .73rem; }
+#visualDiagram .inspection-location:hover, #visualDiagram .inspection-location[aria-pressed="true"] {
+  border-color: #215745; background: #e8f2eb;
+}
+#visualDiagram .inspection-location[aria-pressed="true"] .inspection-number { background: #153b30; color: #fff; }
+@media screen and (max-width: 640px) {
+  #visualDiagram .inspection-key { padding: 9px; }
+  #visualDiagram .inspection-locations { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #visualDiagram .inspection-pin span { width: 25px; height: 25px; font-size: .77rem; }
+}
